@@ -1,3 +1,6 @@
+
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -59,9 +62,7 @@ void showMessage(BuildContext context, String message) {
 
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ..showSnackBar(SnackBar(content: Text(message)));
 }
 
 String readableError(Object error) {
@@ -100,8 +101,14 @@ class HomePage extends StatelessWidget {
           backgroundColor: const Color(0xFFE5D9FA),
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Firebase', icon: Icon(Icons.local_fire_department)),
-              Tab(text: 'Supabase', icon: Icon(Icons.storage)),
+              Tab(
+                text: 'Firebase',
+                icon: Icon(Icons.local_fire_department),
+              ),
+              Tab(
+                text: 'Supabase',
+                icon: Icon(Icons.storage),
+              ),
             ],
           ),
         ),
@@ -116,7 +123,48 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// ---------- FIREBASE: АВТОРИЗАЦИЯ ----------
+// ---------- ПОЛЕ ПАРОЛЯ ----------
+
+class PasswordField extends StatefulWidget {
+  final TextEditingController controller;
+
+  const PasswordField({
+    super.key,
+    required this.controller,
+  });
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool visible = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: widget.controller,
+      obscureText: !visible,
+      enableSuggestions: false,
+      autocorrect: false,
+      decoration: InputDecoration(
+        labelText: 'Пароль',
+        prefixIcon: const Icon(Icons.lock_outline),
+        suffixIcon: IconButton(
+          tooltip: visible ? 'Скрыть пароль' : 'Показать пароль',
+          icon: Icon(
+            visible ? Icons.visibility_off : Icons.visibility,
+          ),
+          onPressed: () {
+            setState(() => visible = !visible);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- FIREBASE ----------
 
 class FirebasePage extends StatefulWidget {
   const FirebasePage({super.key});
@@ -127,7 +175,9 @@ class FirebasePage extends StatefulWidget {
 
 class _FirebasePageState extends State<FirebasePage> {
   bool loading = false;
-  final controller = TextEditingController();
+
+  final usernameController = TextEditingController();
+  final passwordController = TextEditingController();
 
   final database = FirebaseDatabase.instanceFor(
     app: Firebase.app(),
@@ -165,22 +215,25 @@ class _FirebasePageState extends State<FirebasePage> {
         await auth.signInWithCredential(credential);
       }
     } catch (error) {
-      if (mounted) showMessage(context, readableError(error));
+      if (mounted) {
+        showMessage(context, readableError(error));
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }
   }
 
   Future<void> addFirebaseUser() async {
-    final username = controller.text.trim();
+    final username = usernameController.text.trim();
+    final password = passwordController.text;
 
-    if (username.isEmpty) {
-      showMessage(context, 'Введите логин');
+    if (username.isEmpty || password.isEmpty) {
+      showMessage(context, 'Заполните логин и пароль');
       return;
     }
 
     if (FirebaseAuth.instance.currentUser == null) {
-      showMessage(context, 'Сначала войдите');
+      showMessage(context, 'Сначала войдите в аккаунт');
       return;
     }
 
@@ -191,19 +244,23 @@ class _FirebasePageState extends State<FirebasePage> {
         'created_at': DateTime.now().toUtc().toIso8601String(),
       });
 
-      controller.clear();
+      usernameController.clear();
+      passwordController.clear();
 
       if (mounted) {
         showMessage(context, 'Запись добавлена в Firebase');
       }
     } catch (error) {
-      if (mounted) showMessage(context, readableError(error));
+      if (mounted) {
+        showMessage(context, readableError(error));
+      }
     }
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    usernameController.dispose();
+    passwordController.dispose();
     super.dispose();
   }
 
@@ -236,9 +293,7 @@ class _FirebasePageState extends State<FirebasePage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Войдите через Firebase',
-                  ),
+                  const Text('Войдите через Firebase'),
                   const SizedBox(height: 28),
                   FilledButton.icon(
                     onPressed: loading
@@ -276,7 +331,7 @@ class _FirebasePageState extends State<FirebasePage> {
                 await FirebaseAuth.instance.signOut();
               },
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             const Text(
               'Добавить пользователя',
               style: TextStyle(
@@ -285,14 +340,28 @@ class _FirebasePageState extends State<FirebasePage> {
               ),
             ),
             const SizedBox(height: 12),
+
             TextField(
-              controller: controller,
+              controller: usernameController,
               decoration: const InputDecoration(
                 labelText: 'Логин',
                 prefixIcon: Icon(Icons.person_outline),
               ),
             ),
+
             const SizedBox(height: 12),
+
+            PasswordField(
+              controller: passwordController,
+            ),
+
+            const SizedBox(height: 8),
+            const Text(
+              'Учебное поле. Пароль не сохраняется в базе.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+
+            const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: addFirebaseUser,
               icon: const Icon(Icons.add),
@@ -307,6 +376,7 @@ class _FirebasePageState extends State<FirebasePage> {
               ),
             ),
             const SizedBox(height: 12),
+
             StreamBuilder<DatabaseEvent>(
               stream: database.ref('Users').onValue,
               builder: (context, snapshot) {
@@ -348,7 +418,7 @@ class _FirebasePageState extends State<FirebasePage> {
   }
 }
 
-// ---------- SUPABASE: АВТОРИЗАЦИЯ ----------
+// ---------- SUPABASE ----------
 
 class SupabasePage extends StatefulWidget {
   const SupabasePage({super.key});
@@ -359,11 +429,14 @@ class SupabasePage extends StatefulWidget {
 
 class _SupabasePageState extends State<SupabasePage> {
   final client = Supabase.instance.client;
-  final controller = TextEditingController();
+
+  final usernameController = TextEditingController();
+  final passwordController = TextEditingController();
 
   bool loading = false;
   int refreshCounter = 0;
-  late final dynamic authSubscription;
+
+  late final StreamSubscription<AuthState> authSubscription;
 
   @override
   void initState() {
@@ -382,10 +455,14 @@ class _SupabasePageState extends State<SupabasePage> {
     try {
       await client.auth.signInWithOAuth(
         provider,
-        redirectTo: kIsWeb ? null : supabaseCallback,
+        redirectTo: kIsWeb
+            ? Uri.base.toString()
+            : supabaseCallback,
       );
     } catch (error) {
-      if (mounted) showMessage(context, readableError(error));
+      if (mounted) {
+        showMessage(context, readableError(error));
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -402,15 +479,16 @@ class _SupabasePageState extends State<SupabasePage> {
   }
 
   Future<void> addSupabaseUser() async {
-    final username = controller.text.trim();
+    final username = usernameController.text.trim();
+    final password = passwordController.text;
 
-    if (username.isEmpty) {
-      showMessage(context, 'Введите логин');
+    if (username.isEmpty || password.isEmpty) {
+      showMessage(context, 'Заполните логин и пароль');
       return;
     }
 
     if (client.auth.currentUser == null) {
-      showMessage(context, 'Сначала войдите');
+      showMessage(context, 'Сначала войдите в аккаунт');
       return;
     }
 
@@ -420,7 +498,8 @@ class _SupabasePageState extends State<SupabasePage> {
         'role': 'user',
       });
 
-      controller.clear();
+      usernameController.clear();
+      passwordController.clear();
 
       if (mounted) {
         setState(() => refreshCounter++);
@@ -436,7 +515,8 @@ class _SupabasePageState extends State<SupabasePage> {
   @override
   void dispose() {
     authSubscription.cancel();
-    controller.dispose();
+    usernameController.dispose();
+    passwordController.dispose();
     super.dispose();
   }
 
@@ -510,7 +590,7 @@ class _SupabasePageState extends State<SupabasePage> {
             if (mounted) setState(() {});
           },
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         const Text(
           'Добавить пользователя',
           style: TextStyle(
@@ -519,14 +599,28 @@ class _SupabasePageState extends State<SupabasePage> {
           ),
         ),
         const SizedBox(height: 12),
+
         TextField(
-          controller: controller,
+          controller: usernameController,
           decoration: const InputDecoration(
             labelText: 'Логин',
             prefixIcon: Icon(Icons.person_outline),
           ),
         ),
+
         const SizedBox(height: 12),
+
+        PasswordField(
+          controller: passwordController,
+        ),
+
+        const SizedBox(height: 8),
+        const Text(
+          'Учебное поле. Пароль не сохраняется в базе.',
+          style: TextStyle(fontSize: 12, color: Colors.grey),
+        ),
+
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: addSupabaseUser,
           icon: const Icon(Icons.add),
@@ -554,6 +648,7 @@ class _SupabasePageState extends State<SupabasePage> {
           ],
         ),
         const SizedBox(height: 12),
+
         FutureBuilder<List<Map<String, dynamic>>>(
           key: ValueKey(refreshCounter),
           future: loadUsers(),
@@ -578,7 +673,7 @@ class _SupabasePageState extends State<SupabasePage> {
   }
 }
 
-// ---------- ОБЩИЙ ПРОФИЛЬ ----------
+// ---------- ПРОФИЛЬ ----------
 
 class ProfileCard extends StatelessWidget {
   final String service;
@@ -615,7 +710,10 @@ class ProfileCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(email, textAlign: TextAlign.center),
+            Text(
+              email,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 6),
             Text(
               'Авторизация: $service',
@@ -628,7 +726,10 @@ class ProfileCard extends StatelessWidget {
                   await onLogout();
                 } catch (error) {
                   if (context.mounted) {
-                    showMessage(context, readableError(error));
+                    showMessage(
+                      context,
+                      readableError(error),
+                    );
                   }
                 }
               },
@@ -642,12 +743,15 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
-// ---------- ОБЩАЯ ТАБЛИЦА ----------
+// ---------- ТАБЛИЦА ПОЛЬЗОВАТЕЛЕЙ ----------
 
 class UsersTable extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
 
-  const UsersTable({super.key, required this.rows});
+  const UsersTable({
+    super.key,
+    required this.rows,
+  });
 
   @override
   Widget build(BuildContext context) {
