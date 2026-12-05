@@ -680,15 +680,16 @@ async function checkVkCallback() {
         }
 
         // Отправляем токен нашей Edge Function
-        const response = await fetch(vkLoginUrl, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                access_token: vkToken.access_token
-            })
-        });
+       const response = await fetch(vkLoginUrl, {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json",
+        "apikey": "sb_publishable_G9kvkZ7u_e94QVMM7eNlgA_Sgb9-a7p"
+    },
+    body: JSON.stringify({
+        access_token: vkToken.access_token
+    })
+    });
 
         const result = await response.json();
 
