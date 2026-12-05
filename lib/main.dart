@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -13,12 +12,21 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 
 import 'firebase_options.dart';
 
-const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
+//  НАСТРОЙКИ
+
+const supabaseUrl =
+    'https://ttouujjiszknleriaotc.supabase.co';
+
 const supabaseKey =
     'sb_publishable_G9kvkZ7u_e94QVMM7eNlgA_Sgb9-a7p';
 
 const supabaseCallback =
     'com.example.flutterapp://login-callback';
+
+const firebaseDatabaseUrl =
+    'https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app';
+
+// ---------------- ЗАПУСК ----------------
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,18 +65,23 @@ class MyApp extends StatelessWidget {
   }
 }
 
+// ---------------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------------
+
 void showMessage(BuildContext context, String message) {
   if (!context.mounted) return;
 
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      SnackBar(content: Text(message)),
+    );
 }
 
 String readableError(Object error) {
   if (error is FirebaseAuthException) {
     return error.message ?? error.code;
   }
+
   return error.toString();
 }
 
@@ -80,13 +93,16 @@ String formatDate(dynamic value) {
 
   final local = date.toLocal();
 
-  String two(int number) => number.toString().padLeft(2, '0');
+  String two(int number) {
+    return number.toString().padLeft(2, '0');
+  }
 
   return '${two(local.day)}.${two(local.month)}.'
-      '${local.year} ${two(local.hour)}:${two(local.minute)}';
+      '${local.year} '
+      '${two(local.hour)}:${two(local.minute)}';
 }
 
-// ---------- ГЛАВНЫЙ ЭКРАН ----------
+// ---------------- ГЛАВНЫЙ ЭКРАН ----------------
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -123,48 +139,167 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// ---------- ПОЛЕ ПАРОЛЯ ----------
+// ---------------- ФОРМА ЛОГИНА И ПАРОЛЯ ----------------
 
-class PasswordField extends StatefulWidget {
-  final TextEditingController controller;
+class UserForm extends StatefulWidget {
+  final Future<void> Function(
+    String username,
+    String password,
+  ) onAdd;
 
-  const PasswordField({
+  final String buttonText;
+
+  const UserForm({
     super.key,
-    required this.controller,
+    required this.onAdd,
+    required this.buttonText,
   });
 
   @override
-  State<PasswordField> createState() => _PasswordFieldState();
+  State<UserForm> createState() => _UserFormState();
 }
 
-class _PasswordFieldState extends State<PasswordField> {
-  bool visible = false;
+class _UserFormState extends State<UserForm> {
+  final usernameController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  bool passwordVisible = false;
+  bool saving = false;
+
+  Future<void> submit() async {
+    final username = usernameController.text.trim();
+    final password = passwordController.text;
+
+    if (username.isEmpty || password.isEmpty) {
+      showMessage(
+        context,
+        'Заполните логин и пароль',
+      );
+      return;
+    }
+
+    setState(() => saving = true);
+
+    try {
+      await widget.onAdd(username, password);
+
+      usernameController.clear();
+      passwordController.clear();
+
+      if (mounted) {
+        showMessage(
+          context,
+          'Пользователь успешно добавлен!',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        showMessage(
+          context,
+          'Ошибка: ${readableError(error)}',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => saving = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    usernameController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: widget.controller,
-      obscureText: !visible,
-      enableSuggestions: false,
-      autocorrect: false,
-      decoration: InputDecoration(
-        labelText: 'Пароль',
-        prefixIcon: const Icon(Icons.lock_outline),
-        suffixIcon: IconButton(
-          tooltip: visible ? 'Скрыть пароль' : 'Показать пароль',
-          icon: Icon(
-            visible ? Icons.visibility_off : Icons.visibility,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Добавить пользователя',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.bold,
           ),
-          onPressed: () {
-            setState(() => visible = !visible);
-          },
         ),
-      ),
+
+        const SizedBox(height: 12),
+
+        TextField(
+          controller: usernameController,
+          decoration: const InputDecoration(
+            labelText: 'Логин',
+            hintText: 'Введите логин',
+            prefixIcon: Icon(Icons.person_outline),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        TextField(
+          controller: passwordController,
+          obscureText: !passwordVisible,
+          enableSuggestions: false,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: 'Пароль',
+            hintText: 'Введите пароль',
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              tooltip: passwordVisible
+                  ? 'Скрыть пароль'
+                  : 'Показать пароль',
+              icon: Icon(
+                passwordVisible
+                    ? Icons.visibility_off
+                    : Icons.visibility,
+              ),
+              onPressed: () {
+                setState(() {
+                  passwordVisible = !passwordVisible;
+                });
+              },
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        const Text(
+          'Для учебной демонстрации используйте '
+          'только вымышленные пароли.',
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey,
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        FilledButton.icon(
+          onPressed: saving ? null : submit,
+          icon: saving
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(Icons.add),
+          label: Text(
+            saving ? 'Сохранение...' : widget.buttonText,
+          ),
+        ),
+      ],
     );
   }
 }
 
-// ---------- FIREBASE ----------
+// ---------------- FIREBASE ----------------
 
 class FirebasePage extends StatefulWidget {
   const FirebasePage({super.key});
@@ -176,13 +311,9 @@ class FirebasePage extends StatefulWidget {
 class _FirebasePageState extends State<FirebasePage> {
   bool loading = false;
 
-  final usernameController = TextEditingController();
-  final passwordController = TextEditingController();
-
   final database = FirebaseDatabase.instanceFor(
     app: Firebase.app(),
-    databaseURL:
-        'https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app',
+    databaseURL: firebaseDatabaseUrl,
   );
 
   Future<void> firebaseLogin(bool github) async {
@@ -200,9 +331,12 @@ class _FirebasePageState extends State<FirebasePage> {
           await auth.signInWithProvider(provider);
         }
       } else if (kIsWeb) {
-        await auth.signInWithPopup(GoogleAuthProvider());
+        await auth.signInWithPopup(
+          GoogleAuthProvider(),
+        );
       } else {
         final google = GoogleSignIn.instance;
+
         await google.initialize();
 
         final account = await google.authenticate();
@@ -212,56 +346,39 @@ class _FirebasePageState extends State<FirebasePage> {
           idToken: tokens.idToken,
         );
 
-        await auth.signInWithCredential(credential);
+        await auth.signInWithCredential(
+          credential,
+        );
       }
     } catch (error) {
       if (mounted) {
-        showMessage(context, readableError(error));
+        showMessage(
+          context,
+          readableError(error),
+        );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
-  Future<void> addFirebaseUser() async {
-    final username = usernameController.text.trim();
-    final password = passwordController.text;
-
-    if (username.isEmpty || password.isEmpty) {
-      showMessage(context, 'Заполните логин и пароль');
-      return;
-    }
-
+  Future<void> addFirebaseUser(
+    String username,
+    String password,
+  ) async {
     if (FirebaseAuth.instance.currentUser == null) {
-      showMessage(context, 'Сначала войдите в аккаунт');
-      return;
+      throw Exception('Сначала войдите в аккаунт');
     }
 
-    try {
-      await database.ref('Users').push().set({
-        'username': username,
-        'role': 'user',
-        'created_at': DateTime.now().toUtc().toIso8601String(),
-      });
-
-      usernameController.clear();
-      passwordController.clear();
-
-      if (mounted) {
-        showMessage(context, 'Запись добавлена в Firebase');
-      }
-    } catch (error) {
-      if (mounted) {
-        showMessage(context, readableError(error));
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    usernameController.dispose();
-    passwordController.dispose();
-    super.dispose();
+    await database.ref('Users').push().set({
+      'username': username,
+      'password': password,
+      'role': 'user',
+      'created_at':
+          DateTime.now().toUtc().toIso8601String(),
+    });
   }
 
   @override
@@ -284,7 +401,9 @@ class _FirebasePageState extends State<FirebasePage> {
                     size: 72,
                     color: Color(0xFF7655C5),
                   ),
+
                   const SizedBox(height: 20),
+
                   const Text(
                     'Добро пожаловать!',
                     style: TextStyle(
@@ -292,24 +411,37 @@ class _FirebasePageState extends State<FirebasePage> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   const SizedBox(height: 12),
-                  const Text('Войдите через Firebase'),
+
+                  const Text(
+                    'Войдите через Firebase',
+                  ),
+
                   const SizedBox(height: 28),
+
                   FilledButton.icon(
                     onPressed: loading
                         ? null
                         : () => firebaseLogin(false),
                     icon: const Icon(Icons.login),
-                    label: const Text('Войти через Google'),
+                    label: const Text(
+                      'Войти через Google',
+                    ),
                   ),
+
                   const SizedBox(height: 12),
+
                   OutlinedButton.icon(
                     onPressed: loading
                         ? null
                         : () => firebaseLogin(true),
                     icon: const Icon(Icons.code),
-                    label: const Text('Войти через GitHub'),
+                    label: const Text(
+                      'Войти через GitHub',
+                    ),
                   ),
+
                   if (loading) ...[
                     const SizedBox(height: 20),
                     const CircularProgressIndicator(),
@@ -325,49 +457,24 @@ class _FirebasePageState extends State<FirebasePage> {
           children: [
             ProfileCard(
               service: 'Firebase',
-              name: user.displayName ?? 'Пользователь',
-              email: user.email ?? 'Email не указан',
+              name:
+                  user.displayName ?? 'Пользователь',
+              email:
+                  user.email ?? 'Email не указан',
               onLogout: () async {
                 await FirebaseAuth.instance.signOut();
               },
             ),
+
             const SizedBox(height: 24),
-            const Text(
-              'Добавить пользователя',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
 
-            TextField(
-              controller: usernameController,
-              decoration: const InputDecoration(
-                labelText: 'Логин',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
+            UserForm(
+              buttonText: 'Добавить в Firebase',
+              onAdd: addFirebaseUser,
             ),
 
-            const SizedBox(height: 12),
-
-            PasswordField(
-              controller: passwordController,
-            ),
-
-            const SizedBox(height: 8),
-            const Text(
-              'Учебное поле. Пароль не сохраняется в базе.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: addFirebaseUser,
-              icon: const Icon(Icons.add),
-              label: const Text('Добавить в Firebase'),
-            ),
             const SizedBox(height: 24),
+
             const Text(
               'Пользователи Firebase',
               style: TextStyle(
@@ -375,6 +482,7 @@ class _FirebasePageState extends State<FirebasePage> {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 12),
 
             StreamBuilder<DatabaseEvent>(
@@ -392,7 +500,8 @@ class _FirebasePageState extends State<FirebasePage> {
                   );
                 }
 
-                final rows = <Map<String, dynamic>>[];
+                final rows =
+                    <Map<String, dynamic>>[];
 
                 for (final child
                     in snapshot.data!.snapshot.children) {
@@ -401,9 +510,16 @@ class _FirebasePageState extends State<FirebasePage> {
                   if (value is Map) {
                     rows.add({
                       'username':
-                          value['username']?.toString() ?? '—',
-                      'role': value['role']?.toString() ?? 'user',
-                      'created_at': value['created_at'],
+                          value['username']?.toString() ??
+                              '—',
+                      'password':
+                          value['password']?.toString() ??
+                              '—',
+                      'role':
+                          value['role']?.toString() ??
+                              'user',
+                      'created_at':
+                          value['created_at'],
                     });
                   }
                 }
@@ -418,7 +534,7 @@ class _FirebasePageState extends State<FirebasePage> {
   }
 }
 
-// ---------- SUPABASE ----------
+// ---------------- SUPABASE ----------------
 
 class SupabasePage extends StatefulWidget {
   const SupabasePage({super.key});
@@ -430,26 +546,27 @@ class SupabasePage extends StatefulWidget {
 class _SupabasePageState extends State<SupabasePage> {
   final client = Supabase.instance.client;
 
-  final usernameController = TextEditingController();
-  final passwordController = TextEditingController();
-
   bool loading = false;
   int refreshCounter = 0;
 
-  late final StreamSubscription<AuthState> authSubscription;
+  late final StreamSubscription<AuthState>
+      authSubscription;
 
   @override
   void initState() {
     super.initState();
 
-    authSubscription = client.auth.onAuthStateChange.listen(
-      (event) {
-        if (mounted) setState(() {});
-      },
-    );
+    authSubscription =
+        client.auth.onAuthStateChange.listen((event) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
-  Future<void> supabaseLogin(OAuthProvider provider) async {
+  Future<void> supabaseLogin(
+    OAuthProvider provider,
+  ) async {
     setState(() => loading = true);
 
     try {
@@ -461,62 +578,59 @@ class _SupabasePageState extends State<SupabasePage> {
       );
     } catch (error) {
       if (mounted) {
-        showMessage(context, readableError(error));
+        showMessage(
+          context,
+          readableError(error),
+        );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
-  Future<List<Map<String, dynamic>>> loadUsers() async {
-    if (client.auth.currentUser == null) return [];
+  Future<List<Map<String, dynamic>>>
+      loadSupabaseUsers() async {
+    if (client.auth.currentUser == null) {
+      return [];
+    }
 
     final response = await client
         .from('Users')
-        .select('record_id, username, role, created_at');
+        .select(
+          'username, password, role, created_at',
+        );
 
-    return List<Map<String, dynamic>>.from(response);
+    return List<Map<String, dynamic>>.from(
+      response,
+    );
   }
 
-  Future<void> addSupabaseUser() async {
-    final username = usernameController.text.trim();
-    final password = passwordController.text;
-
-    if (username.isEmpty || password.isEmpty) {
-      showMessage(context, 'Заполните логин и пароль');
-      return;
-    }
-
+  Future<void> addSupabaseUser(
+    String username,
+    String password,
+  ) async {
     if (client.auth.currentUser == null) {
-      showMessage(context, 'Сначала войдите в аккаунт');
-      return;
+      throw Exception('Сначала войдите в аккаунт');
     }
 
-    try {
-      await client.from('Users').insert({
-        'username': username,
-        'role': 'user',
+    await client.from('Users').insert({
+      'username': username,
+      'password': password,
+      'role': 'user',
+    });
+
+    if (mounted) {
+      setState(() {
+        refreshCounter++;
       });
-
-      usernameController.clear();
-      passwordController.clear();
-
-      if (mounted) {
-        setState(() => refreshCounter++);
-        showMessage(context, 'Запись добавлена в Supabase');
-      }
-    } catch (error) {
-      if (mounted) {
-        showMessage(context, 'Ошибка Supabase: $error');
-      }
     }
   }
 
   @override
   void dispose() {
     authSubscription.cancel();
-    usernameController.dispose();
-    passwordController.dispose();
     super.dispose();
   }
 
@@ -536,7 +650,9 @@ class _SupabasePageState extends State<SupabasePage> {
                 size: 72,
                 color: Color(0xFF7655C5),
               ),
+
               const SizedBox(height: 20),
+
               const Text(
                 'Supabase',
                 style: TextStyle(
@@ -544,24 +660,41 @@ class _SupabasePageState extends State<SupabasePage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+
               const SizedBox(height: 12),
-              const Text('Выберите способ авторизации'),
+
+              const Text(
+                'Выберите способ авторизации',
+              ),
+
               const SizedBox(height: 28),
+
               FilledButton.icon(
                 onPressed: loading
                     ? null
-                    : () => supabaseLogin(OAuthProvider.google),
+                    : () => supabaseLogin(
+                          OAuthProvider.google,
+                        ),
                 icon: const Icon(Icons.login),
-                label: const Text('Войти через Google'),
+                label: const Text(
+                  'Войти через Google',
+                ),
               ),
+
               const SizedBox(height: 12),
+
               OutlinedButton.icon(
                 onPressed: loading
                     ? null
-                    : () => supabaseLogin(OAuthProvider.github),
+                    : () => supabaseLogin(
+                          OAuthProvider.github,
+                        ),
                 icon: const Icon(Icons.code),
-                label: const Text('Войти через GitHub'),
+                label: const Text(
+                  'Войти через GitHub',
+                ),
               ),
+
               if (loading) ...[
                 const SizedBox(height: 20),
                 const CircularProgressIndicator(),
@@ -573,10 +706,12 @@ class _SupabasePageState extends State<SupabasePage> {
     }
 
     final displayName =
-        user.userMetadata?['full_name']?.toString() ??
-        user.userMetadata?['name']?.toString() ??
-        user.email ??
-        'Пользователь';
+        user.userMetadata?['full_name']
+                ?.toString() ??
+            user.userMetadata?['name']
+                ?.toString() ??
+            user.email ??
+            'Пользователь';
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -584,49 +719,26 @@ class _SupabasePageState extends State<SupabasePage> {
         ProfileCard(
           service: 'Supabase',
           name: displayName,
-          email: user.email ?? 'Email не указан',
+          email:
+              user.email ?? 'Email не указан',
           onLogout: () async {
             await client.auth.signOut();
-            if (mounted) setState(() {});
+
+            if (mounted) {
+              setState(() {});
+            }
           },
         ),
+
         const SizedBox(height: 24),
-        const Text(
-          'Добавить пользователя',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
 
-        TextField(
-          controller: usernameController,
-          decoration: const InputDecoration(
-            labelText: 'Логин',
-            prefixIcon: Icon(Icons.person_outline),
-          ),
+        UserForm(
+          buttonText: 'Добавить в Supabase',
+          onAdd: addSupabaseUser,
         ),
 
-        const SizedBox(height: 12),
-
-        PasswordField(
-          controller: passwordController,
-        ),
-
-        const SizedBox(height: 8),
-        const Text(
-          'Учебное поле. Пароль не сохраняется в базе.',
-          style: TextStyle(fontSize: 12, color: Colors.grey),
-        ),
-
-        const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: addSupabaseUser,
-          icon: const Icon(Icons.add),
-          label: const Text('Добавить в Supabase'),
-        ),
         const SizedBox(height: 24),
+
         Row(
           children: [
             const Expanded(
@@ -638,20 +750,27 @@ class _SupabasePageState extends State<SupabasePage> {
                 ),
               ),
             ),
+
             IconButton(
               tooltip: 'Обновить',
               onPressed: () {
-                setState(() => refreshCounter++);
+                setState(() {
+                  refreshCounter++;
+                });
               },
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(
+                Icons.refresh,
+              ),
             ),
           ],
         ),
+
         const SizedBox(height: 12),
 
-        FutureBuilder<List<Map<String, dynamic>>>(
+        FutureBuilder<
+            List<Map<String, dynamic>>>(
           key: ValueKey(refreshCounter),
-          future: loadUsers(),
+          future: loadSupabaseUsers(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               return Text(
@@ -665,7 +784,9 @@ class _SupabasePageState extends State<SupabasePage> {
               );
             }
 
-            return UsersTable(rows: snapshot.data!);
+            return UsersTable(
+              rows: snapshot.data!,
+            );
           },
         ),
       ],
@@ -673,7 +794,7 @@ class _SupabasePageState extends State<SupabasePage> {
   }
 }
 
-// ---------- ПРОФИЛЬ ----------
+// ---------------- ПРОФИЛЬ ----------------
 
 class ProfileCard extends StatelessWidget {
   final String service;
@@ -698,9 +819,14 @@ class ProfileCard extends StatelessWidget {
           children: [
             const CircleAvatar(
               radius: 34,
-              child: Icon(Icons.person, size: 38),
+              child: Icon(
+                Icons.person,
+                size: 38,
+              ),
             ),
+
             const SizedBox(height: 12),
+
             Text(
               name,
               textAlign: TextAlign.center,
@@ -709,17 +835,25 @@ class ProfileCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             const SizedBox(height: 6),
+
             Text(
               email,
               textAlign: TextAlign.center,
             ),
+
             const SizedBox(height: 6),
+
             Text(
               'Авторизация: $service',
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(
+                color: Colors.grey,
+              ),
             ),
+
             const SizedBox(height: 16),
+
             OutlinedButton.icon(
               onPressed: () async {
                 try {
@@ -733,7 +867,9 @@ class ProfileCard extends StatelessWidget {
                   }
                 }
               },
-              icon: const Icon(Icons.logout),
+              icon: const Icon(
+                Icons.logout,
+              ),
               label: const Text('Выйти'),
             ),
           ],
@@ -743,7 +879,7 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
-// ---------- ТАБЛИЦА ПОЛЬЗОВАТЕЛЕЙ ----------
+// ---------------- ТАБЛИЦА ПОЛЬЗОВАТЕЛЕЙ ----------------
 
 class UsersTable extends StatelessWidget {
   final List<Map<String, dynamic>> rows;
@@ -758,34 +894,64 @@ class UsersTable extends StatelessWidget {
     if (rows.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: Text('Записей пока нет'),
+        child: Text(
+          'Записей пока нет',
+        ),
       );
     }
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          CrossAxisAlignment.start,
       children: [
-        Text('Всего записей: ${rows.length}'),
+        Text(
+          'Всего записей: ${rows.length}',
+        ),
+
         const SizedBox(height: 12),
+
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
             columns: const [
-              DataColumn(label: Text('Логин')),
-              DataColumn(label: Text('Роль')),
-              DataColumn(label: Text('Дата')),
+              DataColumn(
+                label: Text('Логин'),
+              ),
+              DataColumn(
+                label: Text('Пароль'),
+              ),
+              DataColumn(
+                label: Text('Роль'),
+              ),
+              DataColumn(
+                label: Text('Дата'),
+              ),
             ],
+
             rows: rows.map((row) {
               return DataRow(
                 cells: [
                   DataCell(
-                    Text('${row['username'] ?? '—'}'),
+                    Text(
+                      '${row['username'] ?? '—'}',
+                    ),
                   ),
                   DataCell(
-                    Text('${row['role'] ?? 'user'}'),
+                    Text(
+                      '${row['password'] ?? '—'}',
+                    ),
                   ),
                   DataCell(
-                    Text(formatDate(row['created_at'])),
+                    Text(
+                      '${row['role'] ?? 'user'}',
+                    ),
+                  ),
+                  DataCell(
+                    Text(
+                      formatDate(
+                        row['created_at'],
+                      ),
+                    ),
                   ),
                 ],
               );
