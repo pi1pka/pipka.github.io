@@ -1,4 +1,3 @@
-
 name: CI
 
 on:
@@ -23,8 +22,6 @@ jobs:
           flutter-version: "3.x"
           channel: "stable"
 
-      - name: Create android folder
-        run: flutter create .
 
       - name: Get dependencies
         run: flutter pub get
