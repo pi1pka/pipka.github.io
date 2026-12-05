@@ -8,6 +8,14 @@ plugins {
 }
 
 android {
+    val releaseStorePassword = System.getenv("KEYSTORE_PASSWORD")
+    val releaseKeyPassword = System.getenv("KEY_PASSWORD")
+    val releaseKeyAlias = System.getenv("KEY_ALIAS")
+
+    val hasReleaseSigning =
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank()
     namespace = "com.example.flutter_app_pipka"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
@@ -32,11 +40,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+    if (hasReleaseSigning) {
+        create("release") {
+            storeFile = file("flutter-release.jks")
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+    signingConfigs.getByName("release")
+} else {
+    signingConfigs.getByName("debug")
+}
         }
     }
 }
