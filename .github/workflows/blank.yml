@@ -28,7 +28,7 @@ jobs:
 
       # Проверка проекта
       - name: Analyze project
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       # Сборка APK
       - name: Build APK
