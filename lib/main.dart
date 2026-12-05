@@ -1,7 +1,23 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'firebase_options.dart';
+import 'auth_page.dart';
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-void main() {
+  // Подключаем Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Подключаем Supabase
+  await Supabase.initialize(
+    url: 'https://ttouujjiszknleriaotc.supabase.co',
+    publishableKey: 'sb_publishable_G9kvkZ7u_e94QVMM7eNlgA_Sgb9-a7p',
+  );
+
   runApp(const MyApp());
 }
 
@@ -31,7 +47,7 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const AuthPage(),
     );
   }
 }

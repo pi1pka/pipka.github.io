@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "879240289141",
+    "firebase_url": "https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "p1pka-11",
+    "storage_bucket": "p1pka-11.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:879240289141:android:ef8ff86eae6de7ccd5913c",
+        "android_client_info": {
+          "package_name": "com.example.flutter_app_pipka"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "879240289141-4m846f9134lhv914rrkj0m0qf48htjhc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flutter_app_pipka",
+            "certificate_hash": "74666a6d549b22bc80a6a7e79f0562bac8363ec2"
+          }
+        },
+        {
+          "client_id": "879240289141-e19bqbg0bvtv2ll32vu3oivgvsnn2rqq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBD_mvZGPq7cOtExTOH__Hzg8Htq8fPmV0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "879240289141-e19bqbg0bvtv2ll32vu3oivgvsnn2rqq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
