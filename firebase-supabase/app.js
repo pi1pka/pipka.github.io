@@ -700,7 +700,7 @@ async function checkVkCallback() {
         // Создаём сессию Supabase
         const { data, error } = await supabase.auth.verifyOtp({
             token_hash: result.token_hash,
-            type: result.type
+            type: "magiclink"
         });
 
         if (error) throw error;
