@@ -35,6 +35,10 @@ jobs:
         run: |
           flutter build apk --release --target-platform android-arm64
 
+      - name: Show APK signing certificate
+        run: |
+          keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk   
+
       # Сохранение APK в Artifacts
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
