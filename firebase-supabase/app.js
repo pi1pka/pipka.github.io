@@ -13,6 +13,25 @@ import {
 
 const $ = id => document.getElementById(id);
 
+
+const vkCallback = (() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (!params.has("code") || !params.has("device_id")) {
+        return null;
+    }
+
+    const result = {
+        code: params.get("code"),
+        deviceId: params.get("device_id"),
+        state: params.get("state")
+    };
+
+    window.history.replaceState(null, "", window.location.pathname);
+    return result;
+})();
+
+
 const supabase = window.supabase.createClient(
     "https://ttouujjiszknleriaotc.supabase.co",
     "sb_publishable_G9kvkZ7u_e94QVMM7eNlgA_Sgb9-a7p"
@@ -582,19 +601,23 @@ $("firebaseYandex").onclick = () => {
 };
 
 
-// Авторизация VK ID
+
+// Вход через VK ID
 
 const vkAppId = 54880331;
 const vkRedirectUrl =
     "https://pi1pka.github.io/pipka.github.io/firebase-supabase/";
 
-function vkMessage(text) {
+const vkLoginUrl =
+    "https://ttouujjiszknleriaotc.supabase.co/functions/v1/vk-login";
+
+function vkMessage(text = "") {
     $("vkMessage").textContent = text;
 }
 
 function vkConfig(state, verifier) {
     if (!window.VKIDSDK) {
-        throw new Error("Не удалось загрузить VK ID SDK");
+        throw new Error("VK ID SDK не загружен");
     }
 
     window.VKIDSDK.Config.init({
@@ -605,6 +628,100 @@ function vkConfig(state, verifier) {
         scope: "email"
     });
 }
+
+// Кнопка входа
+$("supabaseVk").onclick = async () => {
+    try {
+        const state = crypto.randomUUID();
+
+        const verifier = Array.from(
+            crypto.getRandomValues(new Uint8Array(32)),
+            b => b.toString(16).padStart(2, "0")
+        ).join("");
+
+        sessionStorage.setItem("vk_state", state);
+        sessionStorage.setItem("vk_verifier", verifier);
+
+        vkConfig(state, verifier);
+
+        vkMessage("Переход на ВКонтакте...");
+        await window.VKIDSDK.Auth.login();
+
+    } catch (error) {
+        vkMessage(error.message || "Ошибка входа");
+    }
+};
+
+// Обработка возвращения из ВК
+async function checkVkCallback() {
+    if (!vkCallback) return;
+
+    const state = sessionStorage.getItem("vk_state");
+    const verifier = sessionStorage.getItem("vk_verifier");
+
+    if (!state || !verifier || vkCallback.state !== state) {
+        vkMessage("Ошибка проверки авторизации ВКонтакте");
+        return;
+    }
+
+    try {
+        vkMessage("Выполняется авторизация...");
+
+        vkConfig(state, verifier);
+
+        const vkToken = await window.VKIDSDK.Auth.exchangeCode(
+            vkCallback.code,
+            vkCallback.deviceId,
+            verifier
+        );
+
+        if (!vkToken.access_token) {
+            throw new Error("ВКонтакте не вернул токен");
+        }
+
+        // Отправляем токен нашей Edge Function
+        const response = await fetch(vkLoginUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                access_token: vkToken.access_token
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Ошибка сервера");
+        }
+
+        // Создаём сессию Supabase
+        const { data, error } = await supabase.auth.verifyOtp({
+            token_hash: result.token_hash,
+            type: result.type
+        });
+
+        if (error) throw error;
+
+        if (!data.session) {
+            throw new Error("Сессия Supabase не создана");
+        }
+
+        vkMessage("");
+        await updateSupabase();
+
+    } catch (error) {
+        vkMessage("Ошибка: " + (error.message || "Неизвестная ошибка"));
+
+    } finally {
+        sessionStorage.removeItem("vk_state");
+        sessionStorage.removeItem("vk_verifier");
+    }
+}
+
+checkVkCallback();
+
 
 // Нажатие на кнопку VK
 
