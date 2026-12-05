@@ -698,10 +698,32 @@ async function checkVkCallback() {
         }
 
         // Создаём сессию Supabase
-        const { data, error } = await supabase.auth.verifyOtp({
-            token_hash: result.token_hash,
-            type: "magiclink"
-        });
+        
+const tokenHash =
+    result.token_hash ??
+    result.hashed_token ??
+    result.properties?.hashed_token ??
+    result.data?.properties?.hashed_token;
+
+if (typeof tokenHash !== "string" || !tokenHash) {
+    throw new Error(
+        "vk-login не вернул token_hash. Поля ответа: " +
+        Object.keys(result ?? {}).join(", ")
+    );
+}
+
+const tokenType =
+    result.type ??
+    result.verification_type ??
+    result.properties?.verification_type ??
+    result.data?.properties?.verification_type ??
+    "magiclink";
+
+const { data, error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: tokenType
+});
+
 
         if (error) throw error;
 
