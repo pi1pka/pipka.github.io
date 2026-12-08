@@ -1,29 +1,30 @@
-name: CI
+
+name: CI 
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: [main, master]
   pull_request:
-    branches: ["main", "master"]
+    branches: [main, master]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      # Получаем файлы проекта
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Устанавливаем Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      # Устанавливаем Flutter
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -31,16 +32,58 @@ jobs:
           channel: stable
           cache: true
 
-      # Загружаем зависимости Flutter
       - name: Get dependencies
         run: flutter pub get
 
-      # Проверяем Dart-код
       - name: Analyze project
         run: flutter analyze --no-fatal-infos
 
+      # Собираем Flutter Web
+      - name: Build Flutter Web
+        run: |
+          flutter build web --release \
+            --base-href /pipka.github.io/flutter-web/
+
+      # Готовим оба сайта для GitHub Pages
+      - name: Prepare GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir -p site/flutter-web
+
+          cp -R build/web/. site/flutter-web/
+
+          cp -R firebase-supabase site/firebase-supabase
+
+          if [ -f index.html ]; then
+            cp index.html site/index.html
+          else
+            cat > site/index.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="ru">
+          <head>
+            <meta charset="UTF-8">
+            <title>Мои проекты</title>
+          </head>
+          <body>
+            <h1>Мои проекты</h1>
+            <p><a href="firebase-supabase/">Firebase + Supabase</a></p>
+            <p><a href="flutter-web/">Flutter Web</a></p>
+          </body>
+          </html>
+          EOF
+          fi
+
+          touch site/.nojekyll
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
       # Восстанавливаем постоянный ключ подписи
       - name: Restore Android signing key
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -52,27 +95,47 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" |
             base64 --decode > android/app/flutter-release.jks
 
-      # Собираем APK для Android
+      # Собираем подписанный APK
       - name: Build APK
+        if: github.event_name != 'pull_request'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: |
-          flutter build apk --release
+        run: flutter build apk --release
 
-      # Проверяем сертификат готового APK
+      # Проверяем подпись APK
       - name: Verify APK signing
+        if: github.event_name != 'pull_request'
         run: |
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" \
             verify --print-certs \
             build/app/outputs/flutter-apk/app-release.apk
 
-      # Сохраняем APK для скачивания
       - name: Upload APK artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: app-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
