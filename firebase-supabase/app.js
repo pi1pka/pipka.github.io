@@ -13,7 +13,6 @@ import {
 
 const $ = id => document.getElementById(id);
 
-
 const vkCallback = (() => {
     const params = new URLSearchParams(window.location.search);
 
