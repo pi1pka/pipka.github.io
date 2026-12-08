@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,10 +8,10 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     hide User;
-
 import 'firebase_options.dart';
+import 'future_demo_page.dart';
 
-//  НАСТРОЙКИ
+//НАСТРОЙКИ
 
 const supabaseUrl =
     'https://ttouujjiszknleriaotc.supabase.co';
@@ -26,8 +25,7 @@ const supabaseCallback =
 const firebaseDatabaseUrl =
     'https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app';
 
-// ---------------- ЗАПУСК ----------------
-
+//ЗАПУСК
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -61,11 +59,16 @@ class MyApp extends StatelessWidget {
         ),
       ),
       home: const HomePage(),
+
+      // Именованный маршрут на учебный экран.
+      routes: {
+        '/future-demo': (context) => const FutureDemoPage(),
+      },
     );
   }
 }
 
-// ---------------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------------
+//ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 
 void showMessage(BuildContext context, String message) {
   if (!context.mounted) return;
@@ -128,11 +131,21 @@ class HomePage extends StatelessWidget {
             ],
           ),
         ),
+
         body: const TabBarView(
           children: [
             FirebasePage(),
             SupabasePage(),
           ],
+        ),
+
+        // Переход на второй экран через Navigator.pushNamed().
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () {
+            Navigator.pushNamed(context, '/future-demo');
+          },
+          icon: const Icon(Icons.school_outlined),
+          label: const Text('FutureBuilder'),
         ),
       ),
     );
