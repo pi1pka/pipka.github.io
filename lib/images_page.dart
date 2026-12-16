@@ -38,7 +38,7 @@ class ImagesPage extends StatelessWidget {
           const SizedBox(height: 15),
 
           Image.asset(
-            'assets/photo.png',
+            'assets/nya.jpg',
             height: 200,
             fit: BoxFit.contain,
           ),
