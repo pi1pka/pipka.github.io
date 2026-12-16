@@ -47,8 +47,8 @@ class _NotificationButtonsState extends State<NotificationButtons> {
       onPressed: loading ? null : sendNotification,
       child: Text(
         loading
-            ? 'Отправка...'
-            : 'Локальное уведомление',
+            ? 'Загрузка...'
+            : 'Получить уведомление ^^',
       ),
     );
   }

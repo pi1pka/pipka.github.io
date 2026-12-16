@@ -15,6 +15,7 @@ import 'getx_page.dart';
 import 'shared_prefs_page.dart';
 import 'notification_buttons.dart';
 import 'firestore_page.dart';
+import 'images_page.dart';
 
 const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
@@ -77,6 +78,7 @@ class MyApp extends StatelessWidget {
         '/getx': (context) => const GetxPage(),
         '/shared': (context) => const SharedPrefsPage(),
         '/firestore': (context) => const FirestorePage(),
+        '/images': (context) => const ImagesPage(),
       },
     );
   }
@@ -185,6 +187,14 @@ class HomePage extends StatelessWidget {
                 onTap: () {
                   Navigator.pop(sheetContext);
                   Navigator.pushNamed(context, '/firestore');
+                },
+              ),
+
+              ListTile(
+                title: const Text('Изображения'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, '/images');
                 },
               ),
             ],

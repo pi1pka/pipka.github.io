@@ -15,11 +15,11 @@ async function showLocalNotification() {
     new URL('firebase-messaging-sw.js', document.baseURI)
   );
 
-  await registration.showNotification('Локальное уведомление', {
+  await registration.showNotification('Получить уведомление', {
     body: 'Привет! это тестик, мордашка =^_^=.'
   });
 
-  return 'Локальное уведомление отправлено';
+  return ' уведомление отправлено';
 }
 
 async function getPushToken() {
