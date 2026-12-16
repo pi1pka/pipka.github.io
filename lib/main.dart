@@ -12,6 +12,7 @@ import 'firebase_options.dart';
 import 'future_demo_page.dart';
 import 'getx_page.dart';
 import 'shared_prefs_page.dart';
+import 'notification_buttons.dart';
 
 const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
@@ -135,7 +136,13 @@ class HomePage extends StatelessWidget {
           ],
         ),
 
-        // Кнопки для перехода на другие экраны
+        bottomNavigationBar: const SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(10),
+            child: NotificationButtons(),
+          ),
+        ),
+
         floatingActionButton: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -758,7 +765,6 @@ class ProfileCard extends StatelessWidget {
 
             Text(
               name,
-              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
