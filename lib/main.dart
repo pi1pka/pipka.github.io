@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import 'firebase_options.dart';
 import 'future_demo_page.dart';
 import 'getx_page.dart';
+import 'shared_prefs_page.dart';
 
 const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
@@ -63,6 +64,7 @@ class MyApp extends StatelessWidget {
       routes: {
         '/future': (context) => const FutureDemoPage(),
         '/getx': (context) => GetxPage(),
+        '/shared': (context) => const SharedPrefsPage(),
       },
     );
   }
