@@ -1,31 +1,27 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart'
-    hide OAuthProvider;
+import 'package:firebase_auth/firebase_auth.dart' hide OAuthProvider;
 import 'package:firebase_database/firebase_database.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    hide User;
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
+
 import 'firebase_options.dart';
 import 'future_demo_page.dart';
 
-//НАСТРОЙКИ
-
-const supabaseUrl =
-    'https://ttouujjiszknleriaotc.supabase.co';
+const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
 const supabaseKey =
     'sb_publishable_G9kvkZ7u_e94QVMM7eNlgA_Sgb9-a7p';
 
-const supabaseCallback =
-    'com.example.flutterapp://login-callback';
+const supabaseCallback = 'com.example.flutterapp://login-callback';
 
 const firebaseDatabaseUrl =
     'https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app';
 
-//ЗАПУСК
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -41,34 +37,35 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Firebase & Supabase',
       debugShowCheckedModeBanner: false,
+      title: 'Firebase и Supabase',
+
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF7655C5),
+          seedColor: Colors.deepPurple,
         ),
         useMaterial3: true,
         inputDecorationTheme: const InputDecorationTheme(
           border: OutlineInputBorder(),
         ),
       ),
+
       home: const HomePage(),
 
-      // Именованный маршрут на учебный экран.
       routes: {
-        '/future-demo': (context) => const FutureDemoPage(),
+        '/future': (context) => const FutureDemoPage(),
       },
     );
   }
 }
 
-//ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 
 void showMessage(BuildContext context, String message) {
   if (!context.mounted) return;
@@ -80,7 +77,8 @@ void showMessage(BuildContext context, String message) {
     );
 }
 
-String readableError(Object error) {
+
+String getError(Object error) {
   if (error is FirebaseAuthException) {
     return error.message ?? error.code;
   }
@@ -88,11 +86,13 @@ String readableError(Object error) {
   return error.toString();
 }
 
+
 String formatDate(dynamic value) {
-  if (value == null) return '—';
+  if (value == null) return '-';
 
   final date = DateTime.tryParse(value.toString());
-  if (date == null) return '—';
+
+  if (date == null) return '-';
 
   final local = date.toLocal();
 
@@ -105,7 +105,8 @@ String formatDate(dynamic value) {
       '${two(local.hour)}:${two(local.minute)}';
 }
 
-// ---------------- ГЛАВНЫЙ ЭКРАН ----------------
+
+// Главный экран
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -117,7 +118,8 @@ class HomePage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Авторизация и база данных'),
-          backgroundColor: const Color(0xFFE5D9FA),
+          backgroundColor: Colors.deepPurple.shade100,
+
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -139,27 +141,23 @@ class HomePage extends StatelessWidget {
           ],
         ),
 
-        // Переход на второй экран через Navigator.pushNamed().
-        floatingActionButton: FloatingActionButton.extended(
+        floatingActionButton: FloatingActionButton(
           onPressed: () {
-            Navigator.pushNamed(context, '/future-demo');
+            Navigator.pushNamed(context, '/future');
           },
-          icon: const Icon(Icons.school_outlined),
-          label: const Text('FutureBuilder'),
+          tooltip: 'Открыть FutureBuilder',
+          child: const Icon(Icons.arrow_forward),
         ),
       ),
     );
   }
 }
 
-// ---------------- ФОРМА ЛОГИНА И ПАРОЛЯ ----------------
+
+// Форма добавления пользователя
 
 class UserForm extends StatefulWidget {
-  final Future<void> Function(
-    String username,
-    String password,
-  ) onAdd;
-
+  final Future<void> Function(String, String) onAdd;
   final String buttonText;
 
   const UserForm({
@@ -172,26 +170,26 @@ class UserForm extends StatefulWidget {
   State<UserForm> createState() => _UserFormState();
 }
 
+
 class _UserFormState extends State<UserForm> {
   final usernameController = TextEditingController();
   final passwordController = TextEditingController();
 
-  bool passwordVisible = false;
-  bool saving = false;
+  bool showPassword = false;
+  bool loading = false;
 
-  Future<void> submit() async {
+  Future<void> addUser() async {
     final username = usernameController.text.trim();
     final password = passwordController.text;
 
     if (username.isEmpty || password.isEmpty) {
-      showMessage(
-        context,
-        'Заполните логин и пароль',
-      );
+      showMessage(context, 'Введите логин и пароль');
       return;
     }
 
-    setState(() => saving = true);
+    setState(() {
+      loading = true;
+    });
 
     try {
       await widget.onAdd(username, password);
@@ -200,21 +198,17 @@ class _UserFormState extends State<UserForm> {
       passwordController.clear();
 
       if (mounted) {
-        showMessage(
-          context,
-          'Пользователь успешно добавлен!',
-        );
+        showMessage(context, 'Пользователь добавлен');
       }
     } catch (error) {
       if (mounted) {
-        showMessage(
-          context,
-          'Ошибка: ${readableError(error)}',
-        );
+        showMessage(context, 'Ошибка: ${getError(error)}');
       }
     } finally {
       if (mounted) {
-        setState(() => saving = false);
+        setState(() {
+          loading = false;
+        });
       }
     }
   }
@@ -234,77 +228,52 @@ class _UserFormState extends State<UserForm> {
         const Text(
           'Добавить пользователя',
           style: TextStyle(
-            fontSize: 19,
+            fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 15),
 
         TextField(
           controller: usernameController,
           decoration: const InputDecoration(
             labelText: 'Логин',
-            hintText: 'Введите логин',
-            prefixIcon: Icon(Icons.person_outline),
+            prefixIcon: Icon(Icons.person),
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 15),
 
         TextField(
           controller: passwordController,
-          obscureText: !passwordVisible,
+          obscureText: !showPassword,
           enableSuggestions: false,
           autocorrect: false,
           decoration: InputDecoration(
             labelText: 'Пароль',
-            hintText: 'Введите пароль',
-            prefixIcon: const Icon(Icons.lock_outline),
+            prefixIcon: const Icon(Icons.lock),
             suffixIcon: IconButton(
-              tooltip: passwordVisible
-                  ? 'Скрыть пароль'
-                  : 'Показать пароль',
+              onPressed: () {
+                setState(() {
+                  showPassword = !showPassword;
+                });
+              },
               icon: Icon(
-                passwordVisible
+                showPassword
                     ? Icons.visibility_off
                     : Icons.visibility,
               ),
-              onPressed: () {
-                setState(() {
-                  passwordVisible = !passwordVisible;
-                });
-              },
             ),
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: 15),
 
-        const Text(
-          'Для учебной демонстрации используйте '
-          'только вымышленные пароли.',
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-          ),
-        ),
-
-        const SizedBox(height: 16),
-
-        FilledButton.icon(
-          onPressed: saving ? null : submit,
-          icon: saving
-              ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
-                )
-              : const Icon(Icons.add),
-          label: Text(
-            saving ? 'Сохранение...' : widget.buttonText,
+        ElevatedButton(
+          onPressed: loading ? null : addUser,
+          child: Text(
+            loading ? 'Сохранение...' : widget.buttonText,
           ),
         ),
       ],
@@ -312,7 +281,8 @@ class _UserFormState extends State<UserForm> {
   }
 }
 
-// ---------------- FIREBASE ----------------
+
+// Firebase
 
 class FirebasePage extends StatefulWidget {
   const FirebasePage({super.key});
@@ -320,6 +290,7 @@ class FirebasePage extends StatefulWidget {
   @override
   State<FirebasePage> createState() => _FirebasePageState();
 }
+
 
 class _FirebasePageState extends State<FirebasePage> {
   bool loading = false;
@@ -329,8 +300,10 @@ class _FirebasePageState extends State<FirebasePage> {
     databaseURL: firebaseDatabaseUrl,
   );
 
-  Future<void> firebaseLogin(bool github) async {
-    setState(() => loading = true);
+  Future<void> loginFirebase(bool github) async {
+    setState(() {
+      loading = true;
+    });
 
     try {
       final auth = FirebaseAuth.instance;
@@ -343,36 +316,35 @@ class _FirebasePageState extends State<FirebasePage> {
         } else {
           await auth.signInWithProvider(provider);
         }
-      } else if (kIsWeb) {
-        await auth.signInWithPopup(
-          GoogleAuthProvider(),
-        );
       } else {
-        final google = GoogleSignIn.instance;
+        if (kIsWeb) {
+          await auth.signInWithPopup(
+            GoogleAuthProvider(),
+          );
+        } else {
+          final google = GoogleSignIn.instance;
 
-        await google.initialize();
+          await google.initialize();
 
-        final account = await google.authenticate();
-        final tokens = account.authentication;
+          final account = await google.authenticate();
+          final tokens = account.authentication;
 
-        final credential = GoogleAuthProvider.credential(
-          idToken: tokens.idToken,
-        );
+          final credential = GoogleAuthProvider.credential(
+            idToken: tokens.idToken,
+          );
 
-        await auth.signInWithCredential(
-          credential,
-        );
+          await auth.signInWithCredential(credential);
+        }
       }
     } catch (error) {
       if (mounted) {
-        showMessage(
-          context,
-          readableError(error),
-        );
+        showMessage(context, getError(error));
       }
     } finally {
       if (mounted) {
-        setState(() => loading = false);
+        setState(() {
+          loading = false;
+        });
       }
     }
   }
@@ -389,8 +361,7 @@ class _FirebasePageState extends State<FirebasePage> {
       'username': username,
       'password': password,
       'role': 'user',
-      'created_at':
-          DateTime.now().toUtc().toIso8601String(),
+      'created_at': DateTime.now().toUtc().toIso8601String(),
     });
   }
 
@@ -399,112 +370,94 @@ class _FirebasePageState extends State<FirebasePage> {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       initialData: FirebaseAuth.instance.currentUser,
+
       builder: (context, snapshot) {
         final user = snapshot.data;
 
         if (user == null) {
           return Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.lock_outline,
-                    size: 72,
-                    color: Color(0xFF7655C5),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.local_fire_department,
+                  size: 60,
+                  color: Colors.orange,
+                ),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Вход через Firebase',
+                  style: TextStyle(fontSize: 22),
+                ),
+
+                const SizedBox(height: 20),
+
+                ElevatedButton(
+                  onPressed: loading
+                      ? null
+                      : () => loginFirebase(false),
+                  child: const Text('Войти через Google'),
+                ),
+
+                const SizedBox(height: 10),
+
+                ElevatedButton(
+                  onPressed: loading
+                      ? null
+                      : () => loginFirebase(true),
+                  child: const Text('Войти через GitHub'),
+                ),
+
+                if (loading)
+                  const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: CircularProgressIndicator(),
                   ),
-
-                  const SizedBox(height: 20),
-
-                  const Text(
-                    'Добро пожаловать!',
-                    style: TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  const Text(
-                    'Войдите через Firebase',
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  FilledButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () => firebaseLogin(false),
-                    icon: const Icon(Icons.login),
-                    label: const Text(
-                      'Войти через Google',
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  OutlinedButton.icon(
-                    onPressed: loading
-                        ? null
-                        : () => firebaseLogin(true),
-                    icon: const Icon(Icons.code),
-                    label: const Text(
-                      'Войти через GitHub',
-                    ),
-                  ),
-
-                  if (loading) ...[
-                    const SizedBox(height: 20),
-                    const CircularProgressIndicator(),
-                  ],
-                ],
-              ),
+              ],
             ),
           );
         }
 
         return ListView(
           padding: const EdgeInsets.all(16),
+
           children: [
             ProfileCard(
               service: 'Firebase',
-              name:
-                  user.displayName ?? 'Пользователь',
-              email:
-                  user.email ?? 'Email не указан',
+              name: user.displayName ?? 'Пользователь',
+              email: user.email ?? 'Email не указан',
               onLogout: () async {
                 await FirebaseAuth.instance.signOut();
               },
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 25),
 
             UserForm(
               buttonText: 'Добавить в Firebase',
               onAdd: addFirebaseUser,
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 25),
 
             const Text(
               'Пользователи Firebase',
               style: TextStyle(
-                fontSize: 19,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 15),
 
             StreamBuilder<DatabaseEvent>(
               stream: database.ref('Users').onValue,
+
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return Text(
-                    'Ошибка чтения: ${snapshot.error}',
-                  );
+                  return Text('Ошибка: ${snapshot.error}');
                 }
 
                 if (!snapshot.hasData) {
@@ -513,31 +466,22 @@ class _FirebasePageState extends State<FirebasePage> {
                   );
                 }
 
-                final rows =
-                    <Map<String, dynamic>>[];
+                final users = <Map<String, dynamic>>[];
 
-                for (final child
-                    in snapshot.data!.snapshot.children) {
-                  final value = child.value;
+                for (final item in snapshot.data!.snapshot.children) {
+                  final value = item.value;
 
                   if (value is Map) {
-                    rows.add({
-                      'username':
-                          value['username']?.toString() ??
-                              '—',
-                      'password':
-                          value['password']?.toString() ??
-                              '—',
-                      'role':
-                          value['role']?.toString() ??
-                              'user',
-                      'created_at':
-                          value['created_at'],
+                    users.add({
+                      'username': value['username'] ?? '-',
+                      'password': value['password'] ?? '-',
+                      'role': value['role'] ?? 'user',
+                      'created_at': value['created_at'],
                     });
                   }
                 }
 
-                return UsersTable(rows: rows);
+                return UsersTable(users: users);
               },
             ),
           ],
@@ -547,7 +491,8 @@ class _FirebasePageState extends State<FirebasePage> {
   }
 }
 
-// ---------------- SUPABASE ----------------
+
+// Supabase
 
 class SupabasePage extends StatefulWidget {
   const SupabasePage({super.key});
@@ -556,31 +501,30 @@ class SupabasePage extends StatefulWidget {
   State<SupabasePage> createState() => _SupabasePageState();
 }
 
+
 class _SupabasePageState extends State<SupabasePage> {
   final client = Supabase.instance.client;
 
   bool loading = false;
-  int refreshCounter = 0;
+  int refresh = 0;
 
-  late final StreamSubscription<AuthState>
-      authSubscription;
+  late final StreamSubscription<AuthState> authSubscription;
 
   @override
   void initState() {
     super.initState();
 
-    authSubscription =
-        client.auth.onAuthStateChange.listen((event) {
+    authSubscription = client.auth.onAuthStateChange.listen((event) {
       if (mounted) {
         setState(() {});
       }
     });
   }
 
-  Future<void> supabaseLogin(
-    OAuthProvider provider,
-  ) async {
-    setState(() => loading = true);
+  Future<void> loginSupabase(OAuthProvider provider) async {
+    setState(() {
+      loading = true;
+    });
 
     try {
       await client.auth.signInWithOAuth(
@@ -591,33 +535,27 @@ class _SupabasePageState extends State<SupabasePage> {
       );
     } catch (error) {
       if (mounted) {
-        showMessage(
-          context,
-          readableError(error),
-        );
+        showMessage(context, getError(error));
       }
     } finally {
       if (mounted) {
-        setState(() => loading = false);
+        setState(() {
+          loading = false;
+        });
       }
     }
   }
 
-  Future<List<Map<String, dynamic>>>
-      loadSupabaseUsers() async {
+  Future<List<Map<String, dynamic>>> getSupabaseUsers() async {
     if (client.auth.currentUser == null) {
       return [];
     }
 
     final response = await client
         .from('Users')
-        .select(
-          'username, password, role, created_at',
-        );
+        .select('username, password, role, created_at');
 
-    return List<Map<String, dynamic>>.from(
-      response,
-    );
+    return List<Map<String, dynamic>>.from(response);
   }
 
   Future<void> addSupabaseUser(
@@ -636,7 +574,7 @@ class _SupabasePageState extends State<SupabasePage> {
 
     if (mounted) {
       setState(() {
-        refreshCounter++;
+        refresh++;
       });
     }
   }
@@ -653,104 +591,76 @@ class _SupabasePageState extends State<SupabasePage> {
 
     if (user == null) {
       return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.storage_rounded,
-                size: 72,
-                color: Color(0xFF7655C5),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.storage,
+              size: 60,
+              color: Colors.deepPurple,
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              'Вход через Supabase',
+              style: TextStyle(fontSize: 22),
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: loading
+                  ? null
+                  : () => loginSupabase(OAuthProvider.google),
+              child: const Text('Войти через Google'),
+            ),
+
+            const SizedBox(height: 10),
+
+            ElevatedButton(
+              onPressed: loading
+                  ? null
+                  : () => loginSupabase(OAuthProvider.github),
+              child: const Text('Войти через GitHub'),
+            ),
+
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(),
               ),
-
-              const SizedBox(height: 20),
-
-              const Text(
-                'Supabase',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              const Text(
-                'Выберите способ авторизации',
-              ),
-
-              const SizedBox(height: 28),
-
-              FilledButton.icon(
-                onPressed: loading
-                    ? null
-                    : () => supabaseLogin(
-                          OAuthProvider.google,
-                        ),
-                icon: const Icon(Icons.login),
-                label: const Text(
-                  'Войти через Google',
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              OutlinedButton.icon(
-                onPressed: loading
-                    ? null
-                    : () => supabaseLogin(
-                          OAuthProvider.github,
-                        ),
-                icon: const Icon(Icons.code),
-                label: const Text(
-                  'Войти через GitHub',
-                ),
-              ),
-
-              if (loading) ...[
-                const SizedBox(height: 20),
-                const CircularProgressIndicator(),
-              ],
-            ],
-          ),
+          ],
         ),
       );
     }
 
-    final displayName =
-        user.userMetadata?['full_name']
-                ?.toString() ??
-            user.userMetadata?['name']
-                ?.toString() ??
-            user.email ??
-            'Пользователь';
+    final name = user.userMetadata?['full_name']?.toString() ??
+        user.userMetadata?['name']?.toString() ??
+        user.email ??
+        'Пользователь';
 
     return ListView(
       padding: const EdgeInsets.all(16),
+
       children: [
         ProfileCard(
           service: 'Supabase',
-          name: displayName,
-          email:
-              user.email ?? 'Email не указан',
+          name: name,
+          email: user.email ?? 'Email не указан',
           onLogout: () async {
             await client.auth.signOut();
-
-            if (mounted) {
-              setState(() {});
-            }
           },
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 25),
 
         UserForm(
           buttonText: 'Добавить в Supabase',
           onAdd: addSupabaseUser,
         ),
 
-        const SizedBox(height: 24),
+        const SizedBox(height: 25),
 
         Row(
           children: [
@@ -758,37 +668,32 @@ class _SupabasePageState extends State<SupabasePage> {
               child: Text(
                 'Пользователи Supabase',
                 style: TextStyle(
-                  fontSize: 19,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
 
             IconButton(
-              tooltip: 'Обновить',
               onPressed: () {
                 setState(() {
-                  refreshCounter++;
+                  refresh++;
                 });
               },
-              icon: const Icon(
-                Icons.refresh,
-              ),
+              icon: const Icon(Icons.refresh),
             ),
           ],
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 15),
 
-        FutureBuilder<
-            List<Map<String, dynamic>>>(
-          key: ValueKey(refreshCounter),
-          future: loadSupabaseUsers(),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          key: ValueKey(refresh),
+          future: getSupabaseUsers(),
+
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return Text(
-                'Ошибка чтения: ${snapshot.error}',
-              );
+              return Text('Ошибка: ${snapshot.error}');
             }
 
             if (!snapshot.hasData) {
@@ -797,9 +702,7 @@ class _SupabasePageState extends State<SupabasePage> {
               );
             }
 
-            return UsersTable(
-              rows: snapshot.data!,
-            );
+            return UsersTable(users: snapshot.data!);
           },
         ),
       ],
@@ -807,7 +710,8 @@ class _SupabasePageState extends State<SupabasePage> {
   }
 }
 
-// ---------------- ПРОФИЛЬ ----------------
+
+// Карточка профиля
 
 class ProfileCard extends StatelessWidget {
   final String service;
@@ -828,62 +732,45 @@ class ProfileCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
+
         child: Column(
           children: [
             const CircleAvatar(
-              radius: 34,
-              child: Icon(
-                Icons.person,
-                size: 38,
-              ),
+              radius: 30,
+              child: Icon(Icons.person, size: 35),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
             Text(
               name,
-              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
 
-            Text(
-              email,
-              textAlign: TextAlign.center,
-            ),
+            Text(email),
 
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
 
-            Text(
-              'Авторизация: $service',
-              style: const TextStyle(
-                color: Colors.grey,
-              ),
-            ),
+            Text('Авторизация: $service'),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 15),
 
-            OutlinedButton.icon(
+            ElevatedButton(
               onPressed: () async {
                 try {
                   await onLogout();
                 } catch (error) {
                   if (context.mounted) {
-                    showMessage(
-                      context,
-                      readableError(error),
-                    );
+                    showMessage(context, getError(error));
                   }
                 }
               },
-              icon: const Icon(
-                Icons.logout,
-              ),
-              label: const Text('Выйти'),
+              child: const Text('Выйти'),
             ),
           ],
         ),
@@ -892,79 +779,56 @@ class ProfileCard extends StatelessWidget {
   }
 }
 
-// ---------------- ТАБЛИЦА ПОЛЬЗОВАТЕЛЕЙ ----------------
+
+// Таблица пользователей
 
 class UsersTable extends StatelessWidget {
-  final List<Map<String, dynamic>> rows;
+  final List<Map<String, dynamic>> users;
 
   const UsersTable({
     super.key,
-    required this.rows,
+    required this.users,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text(
-          'Записей пока нет',
-        ),
-      );
+    if (users.isEmpty) {
+      return const Text('Пользователей пока нет');
     }
 
     return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Всего записей: ${rows.length}',
-        ),
+      crossAxisAlignment: CrossAxisAlignment.start,
 
-        const SizedBox(height: 12),
+      children: [
+        Text('Всего записей: ${users.length}'),
+
+        const SizedBox(height: 10),
 
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+
           child: DataTable(
             columns: const [
-              DataColumn(
-                label: Text('Логин'),
-              ),
-              DataColumn(
-                label: Text('Пароль'),
-              ),
-              DataColumn(
-                label: Text('Роль'),
-              ),
-              DataColumn(
-                label: Text('Дата'),
-              ),
+              DataColumn(label: Text('Логин')),
+              DataColumn(label: Text('Пароль')),
+              DataColumn(label: Text('Роль')),
+              DataColumn(label: Text('Дата')),
             ],
 
-            rows: rows.map((row) {
+            rows: users.map((user) {
               return DataRow(
                 cells: [
                   DataCell(
-                    Text(
-                      '${row['username'] ?? '—'}',
-                    ),
+                    Text('${user['username'] ?? '-'}'),
                   ),
                   DataCell(
-                    Text(
-                      '${row['password'] ?? '—'}',
-                    ),
+                    Text('${user['password'] ?? '-'}'),
                   ),
                   DataCell(
-                    Text(
-                      '${row['role'] ?? 'user'}',
-                    ),
+                    Text('${user['role'] ?? 'user'}'),
                   ),
                   DataCell(
-                    Text(
-                      formatDate(
-                        row['created_at'],
-                      ),
-                    ),
+                    Text(formatDate(user['created_at'])),
                   ),
                 ],
               );
