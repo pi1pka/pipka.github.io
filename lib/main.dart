@@ -14,6 +14,7 @@ import 'future_demo_page.dart';
 import 'getx_page.dart';
 import 'shared_prefs_page.dart';
 import 'notification_buttons.dart';
+import 'firestore_page.dart';
 
 const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
@@ -75,6 +76,7 @@ class MyApp extends StatelessWidget {
         '/future': (context) => const FutureDemoPage(),
         '/getx': (context) => const GetxPage(),
         '/shared': (context) => const SharedPrefsPage(),
+        '/firestore': (context) => const FirestorePage(),
       },
     );
   }
@@ -136,6 +138,62 @@ class HomePage extends StatelessWidget {
     }
   }
 
+  void openTasks(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Задания Flutter',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+
+              ListTile(
+                title: const Text('FutureBuilder'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, '/future');
+                },
+              ),
+
+              ListTile(
+                title: const Text('GetX и HTTP'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, '/getx');
+                },
+              ),
+
+              ListTile(
+                title: const Text('SharedPreferences'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, '/shared');
+                },
+              ),
+
+              ListTile(
+                title: const Text('Cloud Firestore'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.pushNamed(context, '/firestore');
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -145,12 +203,11 @@ class HomePage extends StatelessWidget {
           title: const Text('Авторизация и база данных'),
           backgroundColor: Colors.deepPurple.shade100,
           actions: [
-            IconButton(
-              tooltip: 'Проверить GlitchTip',
+            TextButton(
               onPressed: () {
                 testGlitchtip(context);
               },
-              icon: const Icon(Icons.bug_report),
+              child: const Text('GlitchTip'),
             ),
           ],
           bottom: const TabBar(
@@ -181,38 +238,12 @@ class HomePage extends StatelessWidget {
           ),
         ),
 
-        floatingActionButton: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            FloatingActionButton.extended(
-              heroTag: 'future',
-              onPressed: () {
-                Navigator.pushNamed(context, '/future');
-              },
-              label: const Text('FutureBuilder'),
-            ),
-
-            const SizedBox(height: 10),
-
-            FloatingActionButton.extended(
-              heroTag: 'getx',
-              onPressed: () {
-                Navigator.pushNamed(context, '/getx');
-              },
-              label: const Text('GetX'),
-            ),
-
-            const SizedBox(height: 10),
-
-            FloatingActionButton.extended(
-              heroTag: 'shared',
-              onPressed: () {
-                Navigator.pushNamed(context, '/shared');
-              },
-              label: const Text('SharedPreferences'),
-            ),
-          ],
+        floatingActionButton: FloatingActionButton.extended(
+          heroTag: 'tasks',
+          onPressed: () {
+            openTasks(context);
+          },
+          label: const Text('Задания'),
         ),
       ),
     );
