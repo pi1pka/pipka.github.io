@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 import 'firebase_options.dart';
 import 'future_demo_page.dart';
+import 'getx_page.dart';
 
 const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
@@ -61,6 +62,7 @@ class MyApp extends StatelessWidget {
 
       routes: {
         '/future': (context) => const FutureDemoPage(),
+        '/getx': (context) => GetxPage(),
       },
     );
   }
@@ -141,12 +143,29 @@ class HomePage extends StatelessWidget {
           ],
         ),
 
-        floatingActionButton: FloatingActionButton(
-          onPressed: () {
-            Navigator.pushNamed(context, '/future');
-          },
-          tooltip: 'Открыть FutureBuilder',
-          child: const Icon(Icons.arrow_forward),
+        floatingActionButton: Column(
+         mainAxisSize: MainAxisSize.min,
+          children: [
+          FloatingActionButton.extended(
+          heroTag: 'future',
+        onPressed: () {
+        Navigator.pushNamed(context, '/future');
+      },
+      icon: const Icon(Icons.access_time),
+      label: const Text('FutureBuilder'),
+    ),
+
+    const SizedBox(height: 10),
+
+    FloatingActionButton.extended(
+      heroTag: 'getx',
+      onPressed: () {
+        Navigator.pushNamed(context, '/getx');
+      },
+      icon: const Icon(Icons.add),
+      label: const Text('GetX'),
+        ),
+        ],
         ),
       ),
     );
