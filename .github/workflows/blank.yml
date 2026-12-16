@@ -1,5 +1,4 @@
-
-name: CI 
+name: CI
 
 on:
   push:
@@ -32,19 +31,73 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Setup Node
+        if: github.event_name != 'pull_request'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Get dependencies
         run: flutter pub get
 
+      # Установка Firebase CLI
+      - name: Install Firebase CLI
+        if: github.event_name != 'pull_request'
+        run: npm install -g firebase-tools
+
+      # Установка FlutterFire CLI
+      - name: Install FlutterFire CLI
+        if: github.event_name != 'pull_request'
+        run: |
+          dart pub global activate flutterfire_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      # Авторизация через сервисный аккаунт
+      - name: Firebase authentication
+        if: github.event_name != 'pull_request'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT is missing"
+            exit 1
+          fi
+
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+
+          chmod 600 "$RUNNER_TEMP/firebase-service-account.json"
+
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      # Проверяем подключение Firebase
+      - name: Check Firebase connection
+        if: github.event_name != 'pull_request'
+        run: firebase projects:list --non-interactive
+
+      # Автоматическая настройка FlutterFire
+      - name: Configure FlutterFire
+        if: github.event_name != 'pull_request'
+        run: |
+          flutterfire configure \
+            --yes \
+            --project=p1pka-11 \
+            --platforms=android,web \
+            --android-package-name=com.example.flutter_app_pipka \
+            --web-app-id=1:879240289141:web:2d0d55173aac5909d5913c \
+            --out=lib/firebase_options.dart \
+            --no-web-messaging-sw
+
+      # Проверка Flutter
       - name: Analyze project
         run: flutter analyze --no-fatal-infos
 
-      # Собираем Flutter Web
+      # Сборка Flutter Web
       - name: Build Flutter Web
         run: |
           flutter build web --release \
             --base-href /pipka.github.io/flutter-web/
 
-      # Готовим оба сайта для GitHub Pages
+      # Подготовка сайтов для GitHub Pages
       - name: Prepare GitHub Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
@@ -75,13 +128,14 @@ jobs:
 
           touch site/.nojekyll
 
+      # Загрузка сайта
       - name: Upload GitHub Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
-      # Восстанавливаем постоянный ключ подписи
+      # Восстановление ключа подписи APK
       - name: Restore Android signing key
         if: github.event_name != 'pull_request'
         env:
@@ -95,7 +149,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" |
             base64 --decode > android/app/flutter-release.jks
 
-      # Собираем подписанный APK
+      # Сборка подписанного APK
       - name: Build APK
         if: github.event_name != 'pull_request'
         env:
@@ -104,7 +158,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: flutter build apk --release
 
-      # Проверяем подпись APK
+      # Проверка подписи APK
       - name: Verify APK signing
         if: github.event_name != 'pull_request'
         run: |
@@ -112,6 +166,7 @@ jobs:
             verify --print-certs \
             build/app/outputs/flutter-apk/app-release.apk
 
+      # Сохраняем APK
       - name: Upload APK artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
