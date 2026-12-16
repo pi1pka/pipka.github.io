@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart' hide OAuthProvider;
 import 'package:firebase_database/firebase_database.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'firebase_options.dart';
 import 'future_demo_page.dart';
@@ -24,19 +25,32 @@ const supabaseCallback = 'com.example.flutterapp://login-callback';
 const firebaseDatabaseUrl =
     'https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app';
 
+const glitchtipDsn =
+    'https://ad7ae5c45aaf473c81b6d0973bdd4216@app.glitchtip.com/30732';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = glitchtipDsn;
+      options.tracesSampleRate = 0.01;
+      options.enableAutoSessionTracking = false;
+      options.sendDefaultPii = false;
+    },
+    appRunner: () async {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    publishableKey: supabaseKey,
-  );
+      await Supabase.initialize(
+        url: supabaseUrl,
+        publishableKey: supabaseKey,
+      );
 
-  runApp(const MyApp());
+      runApp(const MyApp());
+    },
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -107,6 +121,21 @@ String formatDate(dynamic value) {
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
+  Future<void> testGlitchtip(BuildContext context) async {
+    try {
+      throw Exception('Тестовая ошибка Flutter');
+    } catch (error, stackTrace) {
+      await Sentry.captureException(
+        error,
+        stackTrace: stackTrace,
+      );
+
+      if (context.mounted) {
+        showMessage(context, 'Тестовая ошибка отправлена в GlitchTip');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -115,6 +144,15 @@ class HomePage extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Авторизация и база данных'),
           backgroundColor: Colors.deepPurple.shade100,
+          actions: [
+            IconButton(
+              tooltip: 'Проверить GlitchTip',
+              onPressed: () {
+                testGlitchtip(context);
+              },
+              icon: const Icon(Icons.bug_report),
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(
@@ -765,6 +803,7 @@ class ProfileCard extends StatelessWidget {
 
             Text(
               name,
+              textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.bold,
