@@ -21,11 +21,18 @@ class GetxPage extends StatelessWidget {
         }),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          count.value++;
-        },
-        child: const Icon(Icons.add),
-      ),
+  onPressed: () {
+    count.value++;
+  },
+  child: const Text(
+    '+',
+    style: TextStyle(
+      fontSize: 32,
+      fontWeight: FontWeight.bold,
+      color: Colors.black,
+    ),
+  ),
+),
     );
   }
 }
