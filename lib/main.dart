@@ -16,6 +16,7 @@ import 'shared_prefs_page.dart';
 import 'notification_buttons.dart';
 import 'firestore_page.dart';
 import 'images_page.dart';
+import 'fcm_service.dart';
 
 const supabaseUrl = 'https://ttouujjiszknleriaotc.supabase.co';
 
@@ -439,6 +440,20 @@ class _FirebasePageState extends State<FirebasePage> {
           await auth.signInWithCredential(credential);
         }
       }
+
+      // Сохраняем FCM-токен после успешного входа
+      try {
+        await FcmService.saveToken();
+      } catch (error) {
+        debugPrint('Ошибка сохранения FCM-токена: $error');
+
+        if (mounted) {
+          showMessage(
+            context,
+            'Вы вошли, но токен не сохранён: $error',
+          );
+        }
+      }
     } catch (error) {
       if (mounted) {
         showMessage(context, getError(error));
@@ -525,12 +540,16 @@ class _FirebasePageState extends State<FirebasePage> {
           );
         }
 
+        final username = user.displayName?.isNotEmpty == true
+            ? user.displayName!
+            : (user.email?.split('@').first ?? 'Пользователь');
+
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
             ProfileCard(
               service: 'Firebase',
-              name: user.displayName ?? 'Пользователь',
+              name: username,
               email: user.email ?? 'Email не указан',
               onLogout: () async {
                 await FirebaseAuth.instance.signOut();
