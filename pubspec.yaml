@@ -45,6 +45,8 @@ dependencies:
   firebase_messaging: ^17.2.0
   sentry_flutter: ^10.8.0
   cloud_firestore: ^7.3.0
+  image_picker: ^1.2.4
+  image: ^4.13.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
