@@ -1,5 +1,8 @@
 # Firebase DB Stats
 
-| Collection | Documents |
+| Раздел | Количество записей |
 |---|---|
-| users | 0.0 |
+| Users | 6 |
+| adminUids | 1 |
+| fcmTokens | 1 |
+| Всего FCM-токенов | 2 |
