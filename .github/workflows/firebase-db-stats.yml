@@ -1,3 +1,4 @@
+
 name: Firebase DB Stats
 
 on:
@@ -24,7 +25,7 @@ jobs:
       - name: Install Firebase Admin SDK
         run: pip install firebase-admin
 
-      - name: Count documents in Firebase
+      - name: Count records in Firebase
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -32,25 +33,44 @@ jobs:
           import os
           import json
           import firebase_admin
-          from firebase_admin import credentials, firestore
+          from firebase_admin import credentials, db
 
           key = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])
 
-          firebase_admin.initialize_app(credentials.Certificate(key))
+          firebase_admin.initialize_app(
+              credentials.Certificate(key),
+              {
+                  "databaseURL":
+                  "https://p1pka-11-default-rtdb.europe-west1.firebasedatabase.app"
+              }
+          )
 
-          db = firestore.client()
-
-          count = db.collection("users").count().get()[0][0].value
-
-          print(f"Количество пользователей: {count}")
+          # Получаем все разделы моей базы
+          data = db.reference("/").get() or {}
 
           os.makedirs("stats", exist_ok=True)
 
           with open("stats/db-stats.md", "w", encoding="utf-8") as file:
               file.write("# Firebase DB Stats\n\n")
-              file.write("| Collection | Documents |\n")
+              file.write("| Раздел | Количество записей |\n")
               file.write("|---|---|\n")
-              file.write(f"| users | {count} |\n")
+
+              for name, records in data.items():
+                  count = len(records) if isinstance(records, dict) else 1
+
+                  print(f"{name}: {count}")
+                  file.write(f"| {name} | {count} |\n")
+
+              # Отдельно считаем все FCM-токены
+              tokens = data.get("fcmTokens") or {}
+              token_count = sum(
+                  len(devices)
+                  for devices in tokens.values()
+                  if isinstance(devices, dict)
+              )
+
+              print(f"Всего FCM-токенов: {token_count}")
+              file.write(f"| Всего FCM-токенов | {token_count} |\n")
           PY
 
       - name: Commit and push
@@ -61,7 +81,7 @@ jobs:
           git add stats/db-stats.md
 
           if git diff --cached --quiet; then
-            echo "Количество документов не изменилось"
+            echo "Количество записей не изменилось"
           else
             git commit -m "Update Firebase DB stats [skip ci]"
             git push
